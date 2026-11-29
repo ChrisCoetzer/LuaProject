@@ -1,5 +1,5 @@
 local menu = {}
-local difficulties = {"Easy", "Medium", "Hard"}
+local difficulties = require("difficulty").names
 local difficultyColors = {
     Easy = {0.20, 0.46, 0.30},
     Medium = {0.58, 0.34, 0.05},
