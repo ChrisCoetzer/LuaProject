@@ -8,8 +8,21 @@ local stats = require("stats")
 local statsScreen = require("stats_screen")
 local statsMessage
 local currentScreen = "menu"
-local selectedDifficulty = "Medium"
+local selectedDifficulty = require("difficulty").default
+local lastGame
 local difficultyFont
+
+local function startGame(game)
+    if game == "wordle" then
+        wordle.reset(selectedDifficulty)
+    elseif game == "sudoku" then
+        sudoku.reset(selectedDifficulty)
+    elseif game == "memory" then
+        memory.reset(selectedDifficulty)
+    end
+    currentScreen = game
+    lastGame = game
+end
 
 -- Lua Mini Arcade
 function love.load()
@@ -30,6 +43,8 @@ function love.update(dt)
         memory.update(dt)
     elseif currentScreen == "sudoku" then
         sudoku.update(dt)
+    elseif currentScreen == "wordle" then
+        wordle.update(dt)
     end
 end
 
@@ -68,17 +83,7 @@ function love.mousepressed(x, y, button)
         if difficulty then selectedDifficulty = difficulty end
 
         if selectedGame then
-            currentScreen = selectedGame
-
-            if selectedGame == "memory" then
-                memory.reset()
-
-            elseif selectedGame == "wordle" then
-                wordle.reset(selectedDifficulty)
-            elseif selectedGame == "sudoku" then
-                sudoku.reset(selectedDifficulty)
-            end
-
+            startGame(selectedGame)
             print(selectedGame .. " selected!")
         end
     elseif currentScreen == "sudoku" then
@@ -97,9 +102,13 @@ function love.keypressed(key)
         currentScreen = "stats"
 
     elseif currentScreen == "menu" and key == "r" then
-        results.show({ game = "wordle", difficulty = "normal", won = true,
+        lastGame = nil
+        results.show({ game = "wordle", difficulty = selectedDifficulty, won = true,
             elapsedSeconds = 95, attempts = 4 }, true)
         currentScreen = "results"
+
+    elseif currentScreen == "results" and key == "return" and lastGame then
+        startGame(lastGame)
 
     elseif currentScreen == "menu" then
         selectedDifficulty = menu.keypressed(key, selectedDifficulty)
@@ -108,6 +117,8 @@ function love.keypressed(key)
         wordle.keypressed(key)
     elseif currentScreen == "sudoku" then
         sudoku.keypressed(key)
+    elseif currentScreen == "memory" then
+        memory.keypressed(key)
     end
 end
 

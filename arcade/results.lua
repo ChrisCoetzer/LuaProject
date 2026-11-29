@@ -32,12 +32,14 @@ function results.draw(titleFont, buttonFont)
     local details = {
         names[result.game] or result.game,
         result.won and "You won!" or "Game over",
+        result.answer and ("Word: " .. result.answer) or "",
         "Difficulty: " .. result.difficulty,
         string.format("Time: %.1f seconds", result.elapsedSeconds),
         result.attempts and ("Attempts / moves: " .. result.attempts) or "",
         current.demo and "DEMO - this result is not saved" or "",
         current.message or "",
-        "S: View statistics     Escape: Main menu"
+        current.demo and "S: View statistics     Escape: Main menu"
+            or "Enter: Play again     S: Statistics     Escape: Menu"
     }
     for index, line in ipairs(details) do
         love.graphics.printf(line, 35, 150 + (index - 1) * 45, 730, "center")

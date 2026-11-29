@@ -1,4 +1,8 @@
 local wordle = {}
+local difficulties = require("difficulty")
+local results = require("results")
+local stats = require("stats")
+local roundId, elapsed, finalResult, saveError
 
 local currentGuess = ""
 local currentRow = 1
@@ -8,21 +12,30 @@ local feedback = {}
 -- List of possible words
 local words = require("words")
 
-local secretWord = words[love.math.random(#words)]
-print("Secret word: " .. secretWord)
+local secretWord
 local gameOver = false
 local message = ""
-local guessLimits = { Easy = 8, Medium = 6, Hard = 4 }
-local difficulty = "Medium"
-local maxGuesses = guessLimits[difficulty]
+local difficulty = difficulties.default
+local maxGuesses = difficulties.get(difficulty).wordleGuesses
+
+local function saveResult()
+    local _, errorMessage = results.complete(roundId, finalResult)
+    saveError = errorMessage
+end
+
+function wordle.update(dt)
+    if not gameOver then elapsed = elapsed + dt end
+end
 
 -- Draw the Wordle screen
 function wordle.draw()
 
     -- Wordle title
     love.graphics.setColor(1, 1, 1)
+    love.graphics.setFont(titleFont)
     love.graphics.printf("WORDLE", 0, 50, 800, "center")
 
+    love.graphics.setFont(buttonFont)
     love.graphics.printf(difficulty .. " - " .. maxGuesses .. " guesses", 0, 100, 800, "center")
 
     -- Wordle grid
@@ -72,7 +85,8 @@ function wordle.draw()
 
     if gameOver then
         love.graphics.printf(
-            "Press ENTER to play again", 0, 550, 800, "center"
+            saveError and (saveError .. " Press ENTER to retry saving.") or "Result saved",
+            20, 550, 760, "center"
         )
     end
 
@@ -144,14 +158,15 @@ end
 -- Reset the game
 function wordle.reset(selectedDifficulty)
     difficulty = selectedDifficulty or difficulty
-    maxGuesses = assert(guessLimits[difficulty], "Unknown Wordle difficulty")
+    maxGuesses = difficulties.get(difficulty).wordleGuesses
+    roundId = stats.nextRoundId("wordle")
+    elapsed, finalResult, saveError = 0, nil, nil
     currentGuess = ""
     currentRow = 1
     guesses = {}
     feedback = {}
 
     secretWord = words[love.math.random(#words)]
-    print("Secret word: " .. secretWord)
 
     gameOver = false
     message = ""
@@ -160,10 +175,10 @@ end
 -- Handle keyboard actions
 function wordle.keypressed(key)
 
-    -- Restart the game
+    -- Keep the final result and round ID intact when retrying a failed save.
     if gameOver then
-        if key == "return" then
-            wordle.reset()
+        if key == "return" and saveError then
+            saveResult()
         end
         return
     end
@@ -199,6 +214,13 @@ function wordle.keypressed(key)
         elseif currentRow == maxGuesses then
             message = "You lost! The word was " .. secretWord
             gameOver = true
+        end
+
+        if gameOver then
+            finalResult = { game = "wordle", difficulty = difficulty,
+                won = currentGuess == secretWord, elapsedSeconds = elapsed,
+                attempts = currentRow, answer = secretWord }
+            saveResult()
         end
 
         -- Move to the next row

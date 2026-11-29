@@ -1,6 +1,7 @@
 local sudoku = {}
 local results = require("results")
 local stats = require("stats")
+local difficulties = require("difficulty")
 
 local puzzles = require("sudoku_puzzles")
 
@@ -22,7 +23,8 @@ function sudoku.load()
 end
 
 function sudoku.reset(selectedDifficulty)
-    difficulty = selectedDifficulty
+    difficulty = selectedDifficulty or difficulty or difficulties.default
+    difficulties.get(difficulty)
     roundId = stats.nextRoundId("sudoku")
     elapsed = 0
     selected, saveError = nil, nil
